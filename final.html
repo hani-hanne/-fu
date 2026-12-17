@@ -30,6 +30,19 @@
     .lang-hidden {
         display: none !important;
     }
+    /* สไตล์ปุ่มฟังเสียงขอบคุณ */
+    .thankyou-audio-btn {
+        cursor: pointer;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 10px auto 20px;
+        transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .thankyou-audio-btn:hover {
+        transform: scale(1.03);
+    }
 </style>
 </head>
 <body>
@@ -41,12 +54,12 @@
     </div>
 </header>
 
-<div class="web-container" style=" margin-top: 50px;">
+<div class="web-container" style="margin-top: 50px;">
     <main class="main-card">
         <div style="color: #28a745; font-size: 60px; margin-bottom: 20px;">
             <i class="fa-solid fa-circle-check"></i>
         </div>
-        <h2 class="section-title" style=" margin-bottom: 5px;">
+        <h2 class="section-title" style="margin-bottom: 5px;">
             <span class="lang-th">สั่งซื้อสำเร็จ!</span>
             <span class="lang-ko lang-hidden">주문 완료</span>
             <span class="lang-en lang-hidden">ORDER PLACED SUCCESSFULLY</span>
@@ -62,13 +75,20 @@
             <div id="display-order-id" class="order-number">กำลังโหลดเลขออเดอร์...</div>
         </div>
 
-        <p class="section-subtitle" style="margin: 20px 0;">
-            <span class="lang-th">ขอบคุณที่อุดหนุนหนังสือ "โลกของนาฬิกาและสีของฤดู"ค่ะ</span>
-            <span class="lang-ko lang-hidden">이용해 주셔서 감사합니다</span>
-            <span class="lang-en lang-hidden">THANK YOU FOR YOUR PATRONAGE</span>
-        </p>
         
-        <p class="section-subtitle" style="margin: 20px 0; font-size: 14px; color: #e11d48;">
+
+        <!-- 🔊 ปุ่มกดฟังเสียงขอบคุณ -->
+        <div>
+            <button id="playThankYouBtn" type="button" class="btn btn-action thankyou-audio-btn">
+                <i id="thankYouIcon" class="fa-solid fa-volume-high"></i>
+                <span class="lang-th" id="thankYouTextTh">ข้อความจากนักเขียน</span>
+                <span class="lang-ko lang-hidden" id="thankYouTextKo">작가의 메시지</span>
+                <span class="lang-en lang-hidden" id="thankYouTextEn">Message from the Author</span>
+            </button>
+
+        </div>
+        
+        <p class="section-subtitle" style="margin: 15px 0 20px; font-size: 14px; color: #e11d48;">
             <span class="lang-th">**สามารถนำเลขออเดอร์ไปเช็คเลขพัสดุได้ในภายหลัง**</span>
             <span class="lang-ko lang-hidden">**나중에 주문 번호로 택배 번호를 확인하실 수 있습니다.**</span>
             <span class="lang-en lang-hidden">**You can use your Order ID to check the tracking number later.**</span>
@@ -93,8 +113,9 @@
         </div>
     </main>
 </div>
-<audio id="thankYouAudio" src="musie/thakyou.mp3" autoplay preload="auto"></audio>
-    
+
+<!-- นำ autoplay ออกแล้ว -->
+<audio id="thankYouAudio" src="musie/thakyou.mp3" preload="auto"></audio>
 
 <script>
     document.addEventListener("DOMContentLoaded", function() {
@@ -106,19 +127,45 @@
         } else {
             orderIdElement.innerText = "LITTLE-001"; // ค่าเริ่มต้นถ้าไม่มีข้อมูลส่งมา
         }
+
+        // --- ระบบปุ่มกดฟัง/หยุดเสียงขอบคุณ ---
         const thankAudio = document.getElementById("thankYouAudio");
-        if (thankAudio) {
+        const playBtn = document.getElementById("playThankYouBtn");
+        const thankIcon = document.getElementById("thankYouIcon");
+        const textTh = document.getElementById("thankYouTextTh");
+        const textKo = document.getElementById("thankYouTextKo");
+        const textEn = document.getElementById("thankYouTextEn");
+
+        function resetAudioButton() {
+            if (thankIcon) thankIcon.className = "fa-solid fa-volume-high";
+            if (textTh) textTh.innerText = "ฟังเสียงขอบคุณ";
+            if (textKo) textKo.innerText = "감사 메시지 듣기";
+            if (textEn) textEn.innerText = "Listen to Thank You Message";
+        }
+
+        if (thankAudio && playBtn) {
             thankAudio.volume = 0.85; // ปรับความดังเสียงพูด (0.0 - 1.0)
-            thankAudio.play().catch(() => {
-                // เผื่อกรณีเบราว์เซอร์บล็อก ให้เสียงดังทันทีที่ลูกค้าแตะหน้าจอ 1 ครั้ง
-                const playOnTouch = () => {
-                    thankAudio.play();
-                    document.removeEventListener("click", playOnTouch);
-                    document.removeEventListener("touchstart", playOnTouch);
-                };
-                document.addEventListener("click", playOnTouch);
-                document.addEventListener("touchstart", playOnTouch);
+
+            playBtn.addEventListener("click", function() {
+                if (thankAudio.paused) {
+                    thankAudio.currentTime = 0;
+                    thankAudio.play().then(() => {
+                        if (thankIcon) thankIcon.className = "fa-solid fa-circle-stop";
+                        if (textTh) textTh.innerText = "กำลังเล่น... (กดเพื่อหยุด)";
+                        if (textKo) textKo.innerText = "재생 중... (정지)";
+                        if (textEn) textEn.innerText = "Playing... (Click to Stop)";
+                    }).catch((err) => {
+                        console.error("ไม่สามารถเล่นเสียงได้:", err);
+                    });
+                } else {
+                    thankAudio.pause();
+                    thankAudio.currentTime = 0;
+                    resetAudioButton();
+                }
             });
+
+            // คืนค่าปุ่มอัตโนมัติเมื่อเสียงเล่นจบ
+            thankAudio.addEventListener("ended", resetAudioButton);
         }
 
         // --- ระบบ Dark/Light Mode ---
@@ -175,19 +222,16 @@
             localStorage.setItem('selectedLanguage', lang);
             document.querySelectorAll('.lang-th, .lang-ko, .lang-en').forEach(el => el.classList.add('lang-hidden'));
             document.querySelectorAll('.lang-' + lang).forEach(el => el.classList.remove('lang-hidden'));
-        }
-        
-        langOptions.forEach(option => {
+            }
+            langOptions.forEach(option => {
             option.addEventListener('click', function() {
-                changeLanguage(this.getAttribute('data-lang'));
+            changeLanguage(this.getAttribute('data-lang'));
             });
-        });
-        
-        changeLanguage(localStorage.getItem('selectedLanguage') || 'th');
-    });
-
-    // เอฟเฟกต์คลิกรูปดาว
-    document.addEventListener('click', function(e) {
+            });
+            changeLanguage(localStorage.getItem('selectedLanguage') || 'th');
+            });
+        // เอฟเฟกต์คลิกรูปดาว
+        document.addEventListener('click', function(e) {
         const star = document.createElement('div');
         star.innerHTML = '⭐';
         star.style.position = 'fixed';
@@ -198,36 +242,15 @@
         star.style.transition = 'transform 0.6s ease, opacity 0.6s ease';
         star.style.transform = 'translate(-50%, -50%) scale(0.5)';
         star.style.zIndex = '99999';
-        
         document.body.appendChild(star);
-
         setTimeout(() => {
-            star.style.transform = 'translate(-50%, -150%) scale(1.5)';
-            star.style.opacity = '0';
+        star.style.transform = 'translate(-50%, -150%) scale(1.5)';
+        star.style.opacity = '0';
         }, 20);
-
         setTimeout(() => {
-            star.remove();
+        star.remove();
         }, 600);
-    });
-    document.addEventListener("DOMContentLoaded", () => {
-        const thankAudio = document.getElementById("thankYouAudio");
-        if (!thankAudio) return;
-
-        thankAudio.volume = 0.50; // ปรับความดังเสียงพูด (0.0 - 1.0)
-
-        // สั่งเล่นเสียงทันทีที่หน้า Final โหลดเสร็จ
-        thankAudio.play().catch(() => {
-            // กรณีเบราว์เซอร์บล็อก ให้เสียงดังทันทีที่แตะหน้าจอ 1 ครั้ง
-            const unlock = () => {
-                thankAudio.play();
-                document.removeEventListener("click", unlock);
-                document.removeEventListener("touchstart", unlock);
-            };
-            document.addEventListener("click", unlock);
-            document.addEventListener("touchstart", unlock);
         });
-    });
 </script>
 </body>
-</html>
+</html> 
