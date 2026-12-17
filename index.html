@@ -20,7 +20,7 @@
     </div>
     
 
-    <!-- โครงสร้าง Popup แจ้งเตือน 
+   <!---โครงสร้าง Popup แจ้งเตือน -->
     <div class="modal-overlay" id="modalOverlay">
         <div class="modal-box">
             <div class="modal-icon">
@@ -30,11 +30,7 @@
                 ประกาศจาก LITTLE MLUE ✿
             </h3>
             <div class="modal-content" style="color: var(--text-main); font-size: 15px; line-height: 1.6; margin-bottom: 25px;">
-                ใครสั่งหนังสือมาช่วงนี้เดี๋ยวทางเราจะแถม<br>
-                ตัวที่คั่นหนังสือ 4 อัน (4 ฤดู) ไปให้นะคะ <br>
-                ในเล่มจะมีแบบสุ่ม 2 + แถม 4 <br>
-                รวมทั้งหมดเป็น 6 อัน! <br>
-                จัดส่งอีกครั้งในวันที่ 1 พฤศจิกายน<br>ขออภัยในความไม่สะดวกนะค้า 🙇🏻‍♀️✨<br>
+                จัดพิมพ์เพียงครั้งเดียว <br>ไม่มีการพิมพ์ซ้ำ 🙇🏻‍♀️✨<br>
 
             </div>
             <div class="modal-actions">
@@ -43,11 +39,11 @@
                 </button>
             </div>
         </div>
-    </div>-->
+    </div>
     
     
     <div id="main-content" style="display: none;">
-        <img src="img/mobai-halloween.png" class="halloween-garland" alt="" aria-hidden="true"/>
+        <img src="img/mobai-halloween.pn" class="halloween-garland" alt="" aria-hidden="true"/>
         <section id="home" class="hero-section">
             <img src="img/23C58E1B-DD30-4058-9885-B6F803C785AA.png" alt="Kid Photo" class="kid-photo">
     
@@ -71,7 +67,7 @@
                 </div>
             </div>
 
-            <!-- ย้ายรูปเด็กมาไว้ฝั่งขวาตรงนี้ (อยู่ในกรอบแดง) -->
+            <!-- ย้ายรูปเด็กมาไว้ฝั่งขวาตรงนี้ (อยู่ในกรอบแดง)-->
             
 
             <div class="top-controls">
@@ -102,16 +98,37 @@
         <img src="img/Gemini_Generated_Image_.png" class="theme-img-dark">
     </div>
     </div>-->
+    <!---->
+        <div class="web-container">
+            <header class="navbar">
+                <div class="promo-banner">
+                <div class="promo-box">
+                    <div class="promo-img" data-slide-interval="4000">
+                    <div class="promo-slides">
+                        <img src="img/promo-box.jpeg" alt="Book Bookmark">
+                        <img src="img/images.jpeg" alt="Book Bookmark 2">
+                        <img src="img/IMG_1399.JPG" alt="Book Bookmark 3">
+                        <img src="img/IMG_1400.JPG" alt="Book Bookmark 4">
+                        <img src="img/IMG_1398.JPG" alt="Book Bookmark 5">
+                    </div>
+                    </div>
 
-   
+                    <!-- 2. กลุ่มข้อความ (อยู่ฝั่งขวา) -->
+                    <div class="promo-top">
+                    <span class="lang-th"><span style="font-size: small;">จัดพิมพ์เพียงครั้งเดียว <br>ไม่มีการพิมพ์ซ้ำ</span></span>
+                    <span class="lang-en"><span>A Once in a Lifetime Edition</span></span>
+                    <span class="lang-ko"><span>단 한 번의 특별한 에디션</span></span>
+                    </div>
+                </div>
+                </div>
+            </header>
+            </div>
+
         <div class="web-container">
             <header class="navbar">
                 
                 <div class="promo-banner">
                 <div class="promo-box">
-                    <span class="lang-th"><span style="font-size: small;">จัดพิมพ์เพียงครั้งเดียว <br>ไม่มีการพิมพ์ซ้ำ</span></span>
-                    <span class="lang-en"><span>A Once in a Lifetime Edition</span></span>
-                    <span class="lang-ko"><span>단 한 번의 특별한 에디션</span></span>
                     
                     
                     <!-- 1. รูปภาพ (อยู่ฝั่งซ้าย) -->
@@ -139,11 +156,11 @@
                     </div>
                     
                 </div>
-            </div>
-            </div>
+                </div>
+        </div>
                 <nav class="nav-links">
                     <a href="random.html" class="event-banner-btn">✨ ตู้จดหมายส่งความสุข ✨</a>
-                    
+
                     <a href="index.html" class="active">
                         <span class="lang-th">หน้าแรก</span>
                         <span class="lang-ko">홈</span>
@@ -353,7 +370,7 @@
             <!-- ใน index.html วางไว้ท้ายสุดก่อนปิด </body> -->
     <div class="footer-wrapper">
         <footer class="footer">
-            <audio id="bgmusic" src="musie/bgmusie.mp3" autoplay loop></audio>
+            <audio id="bgmusic" src="musie/nastelbom-merry-christmas-645547.mp3" autoplay loop></audio>
                 <button onclick="toggleAudio()" style="background: none; border: none; cursor: pointer;">
                     <!-- เริ่มต้นแสดงรูปตอนเปิดเสียงเลย -->
                     <img id="soundIcon" src="music-img/openmuisc.gif" class="pig" style="cursor: pointer;" alt="bg-music">
@@ -607,6 +624,35 @@
                 thankAudio.currentTime = 0;
             }
         });
+        document.querySelectorAll(".promo-img").forEach((box) => {
+            const track = box.querySelector(".promo-slides");
+            if (!track) return;
+
+            const slides = track.children;
+            const total = slides.length;
+            if (total <= 1) return;
+
+            const delay = Number(box.dataset.slideInterval) || 4000;
+            let index = 0;
+
+            const render = () => {
+                track.style.transform = `translateX(-${index * 100}%)`;
+            };
+
+            let timer = setInterval(() => {
+                index = (index + 1) % total;
+                render();
+            }, delay);
+
+            box.addEventListener("mouseenter", () => clearInterval(timer));
+            box.addEventListener("mouseleave", () => {
+                timer = setInterval(() => {
+                index = (index + 1) % total;
+                render();
+                }, delay);
+            });
+            });
+
 
 
     </script>
