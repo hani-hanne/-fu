@@ -98,24 +98,25 @@ body.dark-theme {
 */
 .promo-img {
     position: relative;
-    overflow: hidden; /* ตัดส่วนของรูปที่เลื่อนพ้นกรอบออก */
+    overflow: hidden;
     border-radius: 8px;
 }
 
 .promo-slides {
-    display: flex; /* จัดรูปทั้งหมดให้เรียงต่อกันในแนวนอน */
+    display: flex;
+    flex-direction: row;
     width: 100%;
-    transition: transform 0.5s ease; /* ให้สไลด์เลื่อนสมูทขึ้น */
+    transition: transform 0.5s ease;
 }
 
-.promo-slides img {
-    flex: 0 0 100%; /* บังคับให้แต่ละรูปกว้างเต็ม 100% ของกรอบ ไม่เบียดกัน */
-    width: 100%;
-    height: auto;
-    display: block;
+.promo-slides > img {
+    flex: 0 0 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    display: block !important;
     object-fit: cover;
 }
-
 
 /* 2. สถานะธีมปกติ (Light Theme): แสดงรูปฤดูร้อน ซ่อนรูปฤดูหนาว */
 .header-section .theme-img-light {
