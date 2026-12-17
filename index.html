@@ -625,8 +625,7 @@
             }
         });
         
-        document.addEventListener("DOMContentLoaded", () => {
-        document.querySelectorAll(".promo-img").forEach((box) => {
+       document.querySelectorAll(".promo-img[data-slide-interval]").forEach((box) => {
             const track = box.querySelector(".promo-slides");
             if (!track) return;
 
@@ -637,10 +636,9 @@
             let index = 0;
 
             setInterval(() => {
-            index = (index + 1) % total;
-            track.style.transform = `translateX(-${index * 100}%)`;
+                index = (index + 1) % total;
+                track.style.transform = `translateX(-${index * 100}%)`;
             }, delay);
-        });
         });
 
 
