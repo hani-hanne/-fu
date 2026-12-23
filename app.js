@@ -157,18 +157,19 @@ letterForm.addEventListener('submit', async (e) => {
     }
 
     // ใช้ text/plain เพื่อเลี่ยงปัญหา CORS preflight กับ Google Apps Script
-    const res = await fetch(WEB_APP_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        action: 'submitLetter',
-        name,
-        address,
-        phone,
-        message,
-        imageBase64
-      })
-    });
+   const res = await fetch(WEB_APP_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: 'submitLetter',
+      name,
+      address,
+      phone,
+      message,
+      imageBase64,
+      imageName: imageInput.files[0]?.name || ''
+    })
+  });
 
     const data = await res.json();
     if (!data.ok) {
