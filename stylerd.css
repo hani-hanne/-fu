@@ -17,15 +17,34 @@
 
 body {
   margin: 0;
-  background-color: var(--bg-cream);
-  background-image: radial-gradient(#e8e1d5 1px, transparent 1px);
-  background-size: 24px 24px;
+  background: linear-gradient(180deg, #dcecf4 0%, #eef5f8 55%, #fdfbf7 100%);
   min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
 }
 
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background: repeating-linear-gradient(
+    90deg,
+    #d99b9b 0 18px,
+    #f7e49c 18px 36px,
+    #9ec296 36px 54px,
+    #b8d8e8 54px 72px
+  );
+  opacity: 0.75;
+  z-index: 20;
+}
+
+.header h1 {
+  color: #fffdf9;
+}
 .container {
   text-align: center;
   padding: 24px;
@@ -468,5 +487,51 @@ input:focus, textarea:focus {
 
   input, textarea {
     font-size: 16px; /* กัน iOS ซูมอัตโนมัติเวลาจิ้มกรอกฟอร์ม */
+  }
+}
+
+/* ประกายดาว/ไฟกระพริบปิ๊บป๊อปแป๊บ */
+.twinkle-star {
+  position: fixed;
+  color: #f7e49c;
+  text-shadow: 0 0 8px rgba(247, 228, 156, 0.95), 0 0 14px rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+  user-select: none;
+  z-index: 6;
+  animation: twinklePop ease-in-out infinite;
+}
+
+@keyframes twinklePop {
+  0%, 100% {
+    transform: scale(0.4) rotate(0deg);
+    opacity: 0.15;
+  }
+  45% {
+    transform: scale(1.25) rotate(25deg);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(0.85) rotate(-15deg);
+    opacity: 0.55;
+  }
+}
+
+/* ไฟหน้าต่างบ้านด้านหลังกระพริบอุ่นๆ */
+.winter-scenery rect[fill="#f7e49c"] {
+  animation: windowGlow 2.6s ease-in-out infinite alternate;
+}
+
+.winter-scenery g:nth-of-type(2) rect[fill="#f7e49c"] {
+  animation-delay: 1.1s;
+}
+
+@keyframes windowGlow {
+  0% {
+    fill: #f7e49c;
+    opacity: 0.75;
+  }
+  100% {
+    fill: #fff1b8;
+    opacity: 1;
   }
 }

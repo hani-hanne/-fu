@@ -1,196 +1,301 @@
-const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxFBgqA-7yG7zJmWb8ffGx3SfHsJsFsdF8SePWS0fqOi9-mHWpqA7eSikGFiArTEkpXWQ/exec";
-const DEADLINE_DATE = new Date("2027-01-01T23:59:59");
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzZibnrnHTnMlzt73kyA7sWykXO4mOL9ETFfYvI9VCFUmL4m3FebwXxwC9HcUrsuw47Wg/exec'; // วาง URL ของ Google Apps Script Web App ที่นี่
 
-let allLetters = [];
+// Elements
+const statusBadge = document.getElementById('status-badge');
+const mailboxEl = document.getElementById('mailbox');
+const flyingEnvelope = document.getElementById('flying-envelope');
+const keyholeBtn = document.getElementById('keyhole-btn');
+
+const openWriteBtn = document.getElementById('open-write-btn');
+const drawWinnerBtn = document.getElementById('draw-winner-btn');
+const drawAgainBtn = document.getElementById('draw-again-btn');
+
+const writeModal = document.getElementById('write-modal');
+const unlockModal = document.getElementById('unlock-modal');
+const winnerModal = document.getElementById('winner-modal');
+
+const letterForm = document.getElementById('letter-form');
+const unlockForm = document.getElementById('unlock-form');
+const submitLetterBtn = document.getElementById('submit-letter-btn');
+const unlockSubmitBtn = document.getElementById('unlock-submit-btn');
+
 let isUnlocked = false;
+let savedPassword = '';
+let drawnWinnerIds = [];
 
-const $ = (id) => document.getElementById(id);
-const statusBadge = $("status-badge");
-const openWriteBtn = $("open-write-btn");
-const drawWinnerBtn = $("draw-winner-btn");
-const mailbox = $("mailbox");
-const flyingEnvelope = $("flying-envelope");
+// สร้างหิมะตกนุ่มๆ
+function createSnow() {
+  const snowContainer = document.getElementById('snow-container');
+  if (!snowContainer) return;
+  const flakes = ['❄', '❅', '✦', '•'];
+  const count = 24;
 
-// 1. เช็กสถานะวันหมดเขต
-const now = new Date();
-const isOpen = now < DEADLINE_DATE;
-statusBadge.textContent = isOpen
-  ? `เปิดรับจดหมายถึง ${DEADLINE_DATE.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} น.`
-  : "ปิดรับจดหมายแล้ว รอไขกุญแจเปิดตู้";
-openWriteBtn.classList.toggle("hidden", !isOpen);
-
-// เปิด-ปิด Modal
-document.querySelectorAll(".close-btn").forEach((btn) => {
-  btn.addEventListener("click", () => $(btn.dataset.close).classList.add("hidden"));
-});
-openWriteBtn.addEventListener("click", () => $("write-modal").classList.remove("hidden"));
-
-// ยิง POST ไปยัง Apps Script แบบกระชับ
-async function postGAS(payload) {
-  const res = await fetch(GAS_WEB_APP_URL, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(payload)
-  });
-  if (!res.ok) throw new Error("Network error");
-  return res.json();
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div');
+    el.className = 'snowflake';
+    el.textContent = flakes[i % flakes.length];
+    el.style.left = `${Math.random() * 100}vw`;
+    el.style.fontSize = `${10 + Math.random() * 12}px`;
+    el.style.animationDuration = `${7 + Math.random() * 8}s`;
+    el.style.animationDelay = `${Math.random() * 6}s`;
+    snowContainer.appendChild(el);
+  }
 }
 
-// ย่อรูปก่อนส่ง
-function resizeImage(file, maxWidth = 800) {
-  return new Promise((resolve) => {
+function updateUIState(count) {
+  const safeCount = Number(count) || 0;
+  statusBadge.textContent = safeCount > 0
+    ? `มีจดหมายในตู้แล้ว ${safeCount} ฉบับ`
+    : 'ตู้จดหมายยังว่างอยู่ มาส่งความสุขกัน';
+
+  if (safeCount > 0) {
+    mailboxEl.classList.add('has-mail');
+  } else {
+    mailboxEl.classList.remove('has-mail');
+  }
+
+  if (isUnlocked) {
+    openWriteBtn.classList.add('hidden');
+    drawWinnerBtn.classList.remove('hidden');
+  } else {
+    openWriteBtn.classList.remove('hidden');
+    drawWinnerBtn.classList.add('hidden');
+  }
+}
+
+async function fetchStatus() {
+  try {
+    const res = await fetch(`${WEB_APP_URL}?action=status`);
+    const data = await res.json();
+    if (data.ok) {
+      updateUIState(data.count);
+    } else {
+      statusBadge.textContent = 'เชื่อมต่อตู้จดหมายไม่ได้';
+    }
+  } catch (err) {
+    statusBadge.textContent = 'กำลังรอการเชื่อมต่อ...';
+  }
+}
+
+// เปิด / ปิด Modal
+function openModal(modal) {
+  modal.classList.remove('hidden');
+}
+
+function closeModal(modal) {
+  modal.classList.add('hidden');
+}
+
+document.querySelectorAll('.close-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const targetId = btn.getAttribute('data-close');
+    const targetModal = document.getElementById(targetId);
+    if (targetModal) closeModal(targetModal);
+  });
+});
+
+[writeModal, unlockModal, winnerModal].forEach(modal => {
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal(modal);
+  });
+});
+
+// ปุ่มเขียนจดหมาย
+openWriteBtn.addEventListener('click', () => {
+  letterForm.reset();
+  openModal(writeModal);
+});
+
+// แปลงไฟล์รูปภาพเป็น Base64
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxWidth / img.width);
-        const canvas = document.createElement("canvas");
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.8));
-      };
-      img.src = e.target.result;
-    };
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
     reader.readAsDataURL(file);
   });
 }
 
-// เล่นแอนิเมชั่นซองจดหมาย ("drop" เข้าตู้ / "pop-out" ออกจากตู้)
-function playEnvelopeAnim(type, onDone) {
-  flyingEnvelope.className = `envelope animate-${type}`;
-  const duration = type === "drop" ? 1200 : 1100;
+// เล่นแอนิเมชันหย่อนซองจดหมาย
+function playDropAnimation() {
+  flyingEnvelope.classList.remove('hidden', 'animate-drop', 'animate-pop-out');
+  void flyingEnvelope.offsetWidth; // reflow
+  flyingEnvelope.classList.add('animate-drop');
+  mailboxEl.classList.remove('shake');
+  void mailboxEl.offsetWidth;
+  mailboxEl.classList.add('shake');
 
   setTimeout(() => {
-    mailbox.classList.add("shake");
-    if (type === "drop") mailbox.classList.add("has-mail");
-  }, duration - 100);
-
-  setTimeout(() => {
-    flyingEnvelope.className = "envelope hidden";
-    mailbox.classList.remove("shake");
-    if (onDone) onDone();
-  }, duration);
+    flyingEnvelope.classList.add('hidden');
+    flyingEnvelope.classList.remove('animate-drop');
+  }, 1250);
 }
 
-// 2. ส่งจดหมาย
-$("letter-form").addEventListener("submit", async (e) => {
+// ส่งฟอร์มจดหมาย
+letterForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const btn = $("submit-letter-btn");
-  btn.disabled = true;
-  btn.textContent = "กำลังส่ง...";
+  submitLetterBtn.disabled = true;
+  submitLetterBtn.textContent = 'กำลังพับซองส่ง...';
 
-  const file = $("sender-image").files[0];
   try {
-    const result = await postGAS({
-      action: "submitLetter",
-      name: $("sender-name").value.trim(),
-      address: $("sender-address").value.trim(),
-      phone: $("sender-phone").value.trim(),
-      message: $("sender-message").value.trim(),
-      imageName: file ? file.name : "",
-      imageBase64: file ? await resizeImage(file) : ""
+    const name = document.getElementById('sender-name').value.trim();
+    const address = document.getElementById('sender-address').value.trim();
+    const phone = document.getElementById('sender-phone').value.trim();
+    const message = document.getElementById('sender-message').value.trim();
+    const imageInput = document.getElementById('sender-image');
+
+    let imageBase64 = '';
+    if (imageInput.files && imageInput.files[0]) {
+      const file = imageInput.files[0];
+      if (file.size > 5 * 1024 * 1024) {
+        alert('ขนาดรูปภาพไม่ควรเกิน 5MB ครับ');
+        submitLetterBtn.disabled = false;
+        submitLetterBtn.textContent = 'พับซอง & ส่งเข้าตู้';
+        return;
+      }
+      imageBase64 = await readFileAsBase64(file);
+    }
+
+    // ใช้ text/plain เพื่อเลี่ยงปัญหา CORS preflight กับ Google Apps Script
+    const res = await fetch(WEB_APP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'submitLetter',
+        name,
+        address,
+        phone,
+        message,
+        imageBase64
+      })
     });
 
-    if (result.status !== "success") throw new Error(result.message);
-    $("write-modal").classList.add("hidden");
-    $("letter-form").reset();
-    playEnvelopeAnim("drop");
+    const data = await res.json();
+    if (!data.ok) {
+      alert(data.error || 'ส่งจดหมายไม่สำเร็จ');
+      return;
+    }
+
+    closeModal(writeModal);
+    playDropAnimation();
+    updateUIState(data.count);
+    alert('หย่อนจดหมายลงตู้เรียบร้อยแล้ว ขอให้โชคดีครับ ✨');
   } catch (err) {
-    alert(err.message || "ส่งจดหมายไม่สำเร็จ");
+    alert('เกิดข้อผิดพลาดในการส่งจดหมาย');
   } finally {
-    btn.disabled = false;
-    btn.textContent = "พับซอง & ส่งเข้าตู้";
+    submitLetterBtn.disabled = false;
+    submitLetterBtn.textContent = 'พับซอง & ส่งเข้าตู้';
   }
 });
 
-// 3. ไขกุญแจ
-$("keyhole-btn").addEventListener("click", () => {
-  if (isUnlocked) return drawRandomWinner();
-  $("unlock-modal").classList.remove("hidden");
+// คลิกปุ่มรูกุญแจเพื่อเปิด Modal ใส่รหัสผ่าน
+keyholeBtn.addEventListener('click', () => {
+  if (isUnlocked) {
+    drawWinnerRequest();
+    return;
+  }
+  unlockForm.reset();
+  openModal(unlockModal);
 });
 
-$("unlock-form").addEventListener("submit", async (e) => {
+// ยืนยันรหัสผ่านและสุ่มครั้งแรก
+unlockForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const btn = $("unlock-submit-btn");
-  btn.disabled = true;
-  btn.textContent = "กำลังไข...";
+  const password = document.getElementById('admin-password').value;
+  unlockSubmitBtn.disabled = true;
+  unlockSubmitBtn.textContent = 'กำลังไขกุญแจ...';
 
   try {
-    const result = await postGAS({ action: "getLetters", password: $("admin-password").value });
-    if (result.status !== "success") throw new Error(result.message || "รหัสผ่านไม่ถูกต้อง");
+    const res = await fetch(WEB_APP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'unlockAndDraw',
+        password,
+        excludeIds: drawnWinnerIds
+      })
+    });
 
-    allLetters = result.letters;
+    const data = await res.json();
+    if (!data.ok) {
+      alert(data.error || 'รหัสผ่านไม่ถูกต้อง');
+      return;
+    }
+
     isUnlocked = true;
-    $("unlock-modal").classList.add("hidden");
-    document.querySelector(".keyhole-icon").textContent = "🔓";
-    statusBadge.textContent = `ปลดล็อกแล้ว! มีจดหมาย ${allLetters.length} ฉบับ`;
-    openWriteBtn.classList.add("hidden");
-    drawWinnerBtn.classList.remove("hidden");
+    savedPassword = password;
+    keyholeBtn.querySelector('.keyhole-icon').textContent = '🔓';
+    closeModal(unlockModal);
+    updateUIState(data.totalCount);
+    showWinnerModal(data.winner);
   } catch (err) {
-    alert(err.message || "เชื่อมต่อไม่สำเร็จ");
+    alert('ไม่สามารถตรวจสอบรหัสผ่านได้');
   } finally {
-    btn.disabled = false;
-    btn.textContent = "ไขกุญแจ";
+    unlockSubmitBtn.disabled = false;
+    unlockSubmitBtn.textContent = 'ไขกุญแจ';
   }
 });
 
-// 4. สุ่มหยิบจดหมายผู้โชคดี
-function drawRandomWinner() {
-  if (!allLetters.length) return alert("ยังไม่มีจดหมายในตู้เลย!");
-  const winner = allLetters[Math.floor(Math.random() * allLetters.length)];
+async function drawWinnerRequest() {
+  try {
+    const res = await fetch(WEB_APP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'unlockAndDraw',
+        password: savedPassword,
+        excludeIds: drawnWinnerIds
+      })
+    });
 
-  playEnvelopeAnim("pop-out", () => {
-    $("winner-name").textContent = winner.name;
-    $("winner-message").textContent = winner.message || "(ไม่ได้เขียนข้อความเพิ่มเติม)";
+    const data = await res.json();
+    if (!data.ok) {
+      alert(data.error || 'ไม่สามารถสุ่มผู้โชคดีได้');
+      return;
+    }
 
-    const imgBox = $("winner-image-box");
-    $("winner-image").src = winner.imageUrl || "";
-    imgBox.classList.toggle("hidden", !winner.imageUrl);
-
-    $("winner-modal").classList.remove("hidden");
-  });
+    showWinnerModal(data.winner);
+  } catch (err) {
+    alert('เกิดข้อผิดพลาดในการสุ่มผู้โชคดี');
+  }
 }
 
-drawWinnerBtn.addEventListener("click", drawRandomWinner);
-$("draw-again-btn").addEventListener("click", () => {
-  $("winner-modal").classList.add("hidden");
-  setTimeout(drawRandomWinner, 200);
-});
-
-// สร้างเกล็ดหิมะลอยเบาๆ ต้อนรับคริสต์มาส & ปีใหม่
-(function createSnowflakes() {
-  const container = $("snow-container");
-  if (!container) return;
-  const flakes = ["❄", "❅", "•", "✦"];
-
-  for (let i = 0; i < 24; i++) {
-    const flake = document.createElement("span");
-    flake.className = "snowflake";
-    flake.textContent = flakes[i % flakes.length];
-    flake.style.left = Math.random() * 100 + "vw";
-    flake.style.fontSize = (Math.random() * 10 + 10) + "px";
-    flake.style.animationDuration = (Math.random() * 6 + 7) + "s";
-    flake.style.animationDelay = (Math.random() * 5) + "s";
-    container.appendChild(flake);
+function showWinnerModal(winner) {
+  if (!winner) return;
+  if (winner.id && !drawnWinnerIds.includes(winner.id)) {
+    drawnWinnerIds.push(winner.id);
   }
-})();
 
-// ลูกเล่นกระพริบปิ๊บป๊อปแป๊บ (ดาว + ประกายไฟ)
-(function createTwinkles() {
-  const symbols = ["✦", "✧", "⋆", "✵"];
-  const colors = ["#f7e49c", "#fffdf9", "#f3b6b6", "#b8d8e8"];
+  // เล่นแอนิเมชันซองเด้งออกจากตู้
+  flyingEnvelope.classList.remove('hidden', 'animate-drop', 'animate-pop-out');
+  void flyingEnvelope.offsetWidth;
+  flyingEnvelope.classList.add('animate-pop-out');
 
-  for (let i = 0; i < 18; i++) {
-    const star = document.createElement("span");
-    star.className = "twinkle-star";
-    star.textContent = symbols[i % symbols.length];
-    star.style.left = (Math.random() * 94 + 3) + "vw";
-    star.style.top = (Math.random() * 75 + 4) + "vh";
-    star.style.color = colors[i % colors.length];
-    star.style.fontSize = (Math.random() * 10 + 11) + "px";
-    star.style.animationDuration = (Math.random() * 1.6 + 1.1) + "s"; // กระพริบไว-ช้าสลับกัน
-    star.style.animationDelay = (Math.random() * 2.5) + "s";
-    document.body.appendChild(star);
+  setTimeout(() => {
+    flyingEnvelope.classList.add('hidden');
+    flyingEnvelope.classList.remove('animate-pop-out');
+  }, 1150);
+
+  document.getElementById('winner-name').textContent = winner.name;
+  document.getElementById('winner-message').textContent = winner.message;
+
+  const imgBox = document.getElementById('winner-image-box');
+  const imgEl = document.getElementById('winner-image');
+
+  if (winner.imageUrl) {
+    imgEl.src = winner.imageUrl;
+    imgBox.classList.remove('hidden');
+  } else {
+    imgEl.src = '';
+    imgBox.classList.add('hidden');
   }
-})();
+
+  openModal(winnerModal);
+}
+
+drawWinnerBtn.addEventListener('click', drawWinnerRequest);
+drawAgainBtn.addEventListener('click', drawWinnerRequest);
+
+// เริ่มต้นทำงาน
+createSnow();
+fetchStatus();
