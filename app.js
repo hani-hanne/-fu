@@ -1,4 +1,4 @@
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxGsbnvCEJBMjvFCpYs5SiTxtRblRFTkNTim-1hbJf9BPn_yAMFurtib8B0Kv_PtgbMyA/exec';
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyMGyGOaPt3OUIHcR7Cn4G77uiAePUS9x3zbA6oHIt9OR61U79o1o_pRt-GwPcEL2xTxQ/exec';
 
 const statusBadge = document.getElementById('status-badge');
 const mailboxEl = document.getElementById('mailbox');
