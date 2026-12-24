@@ -566,3 +566,68 @@ input:focus, textarea:focus {
   }
 }
 
+/* ===== ปุ่มควบคุมหน้าตู้จดหมาย ===== */
+
+.controls {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+    margin: 10px auto 0;
+    position: relative;
+}
+
+.back-home,
+.controls .btn-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    min-height: 44px;
+    padding: 10px 18px;
+
+    border-radius: 25px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+
+    white-space: nowrap;
+    box-sizing: border-box;
+    transition: transform 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.back-home:hover,
+.controls .btn-primary:hover {
+    transform: translateY(-3px);
+}
+
+/* ปุ่มสุ่มอยู่แถวล่าง */
+#draw-winner-btn {
+    grid-column: 1 / -1;
+    justify-self: center;
+}
+
+/* ซ่อนปุ่มสุ่มจริงๆ */
+.controls .hidden {
+    display: none !important;
+}
+
+/* มือถือ */
+@media (max-width: 480px) {
+    .controls {
+        grid-template-columns: auto auto;
+        gap: 8px;
+        padding: 0 8px;
+    }
+
+    .back-home,
+    .controls .btn-primary {
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+}
